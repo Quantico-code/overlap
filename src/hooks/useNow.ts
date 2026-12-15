@@ -1,41 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState } from 'react'
 
 export function useNow(intervalMs = 1000): Date {
-  const [now, setNow] = useState<Date>(() => new Date());
-
+  const [now, setNow] = useState(() => new Date())
   useEffect(() => {
-    let timer: number | undefined;
-
-    const tick = () => setNow(new Date());
-
-    const start = () => {
-      tick();
-      if (timer === undefined) {
-        timer = window.setInterval(tick, intervalMs);
+    let timer: number | undefined
+    function resume() {
+      window.clearInterval(timer)
+      if (!document.hidden) {
+        setNow(new Date())
+        timer = window.setInterval(() => setNow(new Date()), intervalMs)
       }
-    };
-
-    const stop = () => {
-      if (timer !== undefined) {
-        window.clearInterval(timer);
-        timer = undefined;
-      }
-    };
-
-    const onVisibility = () => {
-      if (document.hidden) stop();
-      else start();
-    };
-
-    if (document.hidden) stop();
-    else start();
-
-    document.addEventListener("visibilitychange", onVisibility);
+    }
+    resume()
+    document.addEventListener('visibilitychange', resume)
     return () => {
-      stop();
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, [intervalMs]);
-
-  return now;
+      document.removeEventListener('visibilitychange', resume)
+      window.clearInterval(timer)
+    }
+  }, [intervalMs])
+  return now
 }

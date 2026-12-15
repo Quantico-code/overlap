@@ -1,51 +1,21 @@
-import type { AppState } from "../types";
-import { instant } from "./time";
-import { summaryText } from "./format";
+import type { AppState, Reply } from '../types'
+import { summaryText } from './format'
+import { instant } from './time'
 
 export function toIcsUtc(d: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return (
-    String(d.getUTCFullYear()).padStart(4, "0") +
-    pad(d.getUTCMonth() + 1) +
-    pad(d.getUTCDate()) +
-    "T" +
-    pad(d.getUTCHours()) +
-    pad(d.getUTCMinutes()) +
-    pad(d.getUTCSeconds()) +
-    "Z"
-  );
+  return d.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')
 }
-
-export function escapeIcs(s: string): string {
-  return s
-    .replace(/\\/g, "\\\\")
-    .replace(/,/g, "\\,")
-    .replace(/;/g, "\\;")
-    .replace(/\r?\n/g, "\\n");
+function escapeText(text: string) {
+  return text.replace(/[\\,;]/g, '\\$&').replace(/\r\n?|\n/g, '\\n')
 }
-
-export function buildIcs(state: AppState, t0: Date): string {
-  const names = state.people.map((p) => p.name).join(", ");
-  const summary = escapeIcs(("Meeting: " + names).slice(0, 120));
-  const lines = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//Overlap//EN",
-    "CALSCALE:GREGORIAN",
-    "BEGIN:VEVENT",
-    "UID:" + crypto.randomUUID() + "@overlap",
-    "DTSTAMP:" + toIcsUtc(new Date()),
-    "DTSTART:" + toIcsUtc(instant(state.start)),
-    "DTEND:" + toIcsUtc(instant(state.start + state.duration)),
-    "SUMMARY:" + summary,
-    "DESCRIPTION:" + escapeIcs(summaryText(state, t0)),
-    "BEGIN:VALARM",
-    "TRIGGER:-PT15M",
-    "ACTION:DISPLAY",
-    "DESCRIPTION:Meeting in 15 minutes",
-    "END:VALARM",
-    "END:VEVENT",
-    "END:VCALENDAR",
-  ];
-  return lines.join("\r\n");
+export function buildIcs(state: AppState, replies: Reply[] = []): string {
+  const names = state.people.map(p => escapeText(p.name)).join(', ')
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Overlap//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+    `UID:${crypto.randomUUID()}@overlap`, `DTSTAMP:${toIcsUtc(new Date())}`,
+    `DTSTART:${toIcsUtc(instant(state.start))}`, `DTEND:${toIcsUtc(instant(state.start + state.duration))}`,
+    `SUMMARY:Meeting: ${names}`.slice(0, 120), `DESCRIPTION:${escapeText(summaryText(state, replies))}`,
+    'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:Meeting in 15 minutes',
+    'END:VALARM', 'END:VEVENT', 'END:VCALENDAR',
+  ].join('\r\n')
 }
