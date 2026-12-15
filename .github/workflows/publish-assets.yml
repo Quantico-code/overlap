@@ -1,0 +1,23 @@
+name: Publish project assets
+on:
+  push:
+    paths:
+      - '.overlap-upload/trigger'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: overlap-liquid-glass
+      - name: Publish verified asset files
+        run: |
+          set -euo pipefail
+          touch .overlap-upload/runner-ok
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add .overlap-upload/runner-ok
+          git commit -m 'Check asset publishing runner'
+          git push
