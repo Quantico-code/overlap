@@ -1,62 +1,30 @@
-const CACHE = "overlap-v1";
-
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    (async () => {
-      const cache = await caches.open(CACHE);
-      const urls = ["./", "./index.html", "./manifest.webmanifest", "./favicon.svg", "./icon-192.png", "./icon-512.png"];
-      try {
-        const res = await fetch("./index.html", { cache: "reload" });
-        if (res.ok) {
-          const html = await res.clone().text();
-          const assetPattern = /(?:src|href)="(\.\/[^"]+\.(?:js|css))"/g;
-          let match = assetPattern.exec(html);
-          while (match) {
-            if (!urls.includes(match[1])) urls.push(match[1]);
-            match = assetPattern.exec(html);
-          }
-        }
-      } catch {
-        // Fall back to the basic shell below; runtime caching still fills the cache.
-      }
-      for (const url of urls) {
-        try {
-          await cache.add(url);
-        } catch {
-          // One missing optional file must not stop the service worker from installing.
-        }
-      }
-      await self.skipWaiting();
-    })(),
-  );
-});
-
-self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
-});
-
-self.addEventListener("fetch", (event) => {
-  const req = event.request;
-  if (req.method !== "GET") return;
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-
-  event.respondWith(
-    (async () => {
-      const hit = await caches.match(req);
-      if (hit) return hit;
-      try {
-        const res = await fetch(req);
-        if (res && res.ok) {
-          const cache = await caches.open(CACHE);
-          await cache.put(req, res.clone());
-        }
-        return res;
-      } catch (error) {
-        const fallback = await caches.match("./index.html");
-        if (fallback) return fallback;
-        throw error;
-      }
-    })(),
-  );
-});
+const cacheName = 'overlap-v3'
+const index = new URL('./index.html', self.registration.scope).href
+self.addEventListener('install', event => {
+  self.skipWaiting()
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheName)
+    const page = await fetch(index, { cache: 'reload' })
+    const html = await page.clone().text()
+    const assets = Array.from(html.matchAll(/(?:src|href)="([^" ]+\.(?:js|css|svg|webmanifest))"/g), m => new URL(m[1], index).href)
+    await cache.addAll([...assets, './icon-192.png', './icon-512.png'])
+    await cache.put(index, page)
+  })())
+})
+self.addEventListener('activate', event => event.waitUntil(self.clients.claim()))
+self.addEventListener('fetch', event => {
+  const req = event.request
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return
+  event.respondWith((async () => {
+    const cached = await caches.match(req.mode === 'navigate' ? index : req, { cacheName, ignoreVary: new URL(req.url).pathname.includes('/assets/') })
+    if (cached) return cached
+    try {
+      const result = await fetch(req)
+      const cache = await caches.open(cacheName)
+      if (result.ok) await cache.put(req, result.clone())
+      return result
+    } catch {
+      return caches.match(index)
+    }
+  })())
+})

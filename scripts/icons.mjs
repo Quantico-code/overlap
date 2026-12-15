@@ -1,28 +1,12 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import sharp from "sharp";
+import { readFile } from 'node:fs/promises'
+import sharp from 'sharp'
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const publicDir = path.join(root, "public");
-const svg = await readFile(path.join(publicDir, "favicon.svg"));
-
+const svg = await readFile(new URL('../public/favicon.svg', import.meta.url))
 for (const size of [192, 512]) {
-  const padding = Math.round(size * 0.2);
-  const inner = size - padding * 2;
-  const icon = await sharp(svg, { density: 384 })
-    .resize(inner, inner, { fit: "contain" })
-    .png()
-    .toBuffer();
-  await sharp({
-    create: {
-      width: size,
-      height: size,
-      channels: 4,
-      background: "#0B0D12",
-    },
-  })
-    .composite([{ input: icon, top: padding, left: padding }])
-    .png()
-    .toFile(path.join(publicDir, `icon-${size}.png`));
+  const pad = Math.round(size * 0.2)
+  await sharp(svg, { density: 600 })
+    .resize(size - pad * 2, size - pad * 2)
+    .extend({ top: pad, bottom: pad, left: pad, right: pad, background: '#0B0D12' })
+    .flatten({ background: '#0B0D12' })
+    .png().toFile(`public/icon-${size}.png`)
 }

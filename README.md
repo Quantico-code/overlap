@@ -1,51 +1,52 @@
 # Overlap
 
-**Find the hour that works for everyone.**
+Find the hour that works for everyone.
 
-Overlap is a one-screen time-zone meeting planner.  
-Drag one window across a 24-hour strip of your day and watch each person's working hours, live local clock and availability update.  
-Find the best time, copy a summary, share a link, save teams and download a calendar invite. No account and no server are needed.
+See your team’s working hours on one local day.  
+Drag the meeting window or let Overlap find the best time.  
+Share a link, collect replies, or copy local times into a message.
 
 ## How it works
 
-- Every clock, date and time-zone offset comes from the browser's built-in `Intl` API. There is no date library.
-- The whole plan lives in the URL hash. People, the meeting window, replies and reply mode travel inside a Base64URL link.
-- There is no backend and there are no network calls at runtime. Everything runs in your browser, including replies passed back by link.
+Overlap uses the browser’s `Intl` time-zone data. It needs no account, calendar connection, or external time API. It checks 15-minute slots, favors full attendance, then minimizes time outside work. When the team has no shared hour, it shows the closest match. The sample team spans San Francisco, Berlin, and Tokyo, so normal 9–5 hours do not all overlap.
 
-## Run it
+Your last plan and up to ten saved teams stay in this browser. The URL hash (the part after `#`) holds the whole shared plan, including names, hours and replies. No server stores the plan. Send links only to people who should see that information. The strip shows the selected calendar day in the viewer’s zone. Meetings and replies use UTC minutes since 1970 plus an elapsed duration. Each viewer sees the same moment on their own date. The ruler skips missing hours and includes repeated hours. Use the time menu to distinguish repeated times by UTC offset. Old links have no date or zone. They open on the viewer’s current day with a warning.
 
-```bash
+**Ask for replies** copies a link. Each person opens it, chooses a time, enters a name, and selects **Send my reply**. Open the returned link to see replies and use a shared time. Pass the latest link on to the next person: separate links do not sync or merge automatically.
+
+## Run locally
+
+```sh
 npm install
 npm run dev
-npm test
-npm run build
-npm run icons
 ```
 
-`npm test` runs the Vitest suite in `tests/`. It covers timezone math, best-time search, share links, replies, ICS export and saved teams.  
-`npm run icons` rebuilds `public/icon-192.png` and `public/icon-512.png` from `public/favicon.svg` with Sharp. `npm run build` runs `tsc -b` and creates the static site in `dist/`.
-
-## Shortcuts
-
-| Keys | Action |
-| --- | --- |
-| `←` `→` | Move 15 minutes |
-| `Shift` + `←` `→` | Change length |
-| `F` | Find best time (or Send my reply in reply mode) |
-| `T` | Copy times |
-| `L` | Copy link |
-| `R` | Ask for replies |
-| `C` | Add to calendar |
-| `1`–`6` | Pick a length |
-| `?` | Toggle the shortcuts sheet |
-| `Esc` | Close the sheet, the city modal, then any popover |
-
-Shortcuts are ignored while you type in an input, select or text area.
-
-## Privacy
-
-Your people, hours, saved teams and replies stay in your browser's local storage. The only thing that leaves the device is a link you copy and send yourself: the complete plan is encoded inside the link after `#`, so it is never uploaded. Open a link and the app restores everyone, the window, the replies and reply mode.
+Use `npm run icons` to generate both PNG icons. `npm run build` also generates the icons, checks TypeScript and writes the static site to `dist/`. Use `npm run preview` to serve the build. Install and offline support need HTTPS or localhost and a production build. The site can run under a subfolder.
 
 ## Make it part of your day
 
-Open the page, click the install icon in Chrome's address bar (or choose Share → Add to Home Screen on iPhone), drag the window, then press **Add to calendar**. The meeting and its 15-minute reminder are now in your calendar. After one visit the app also opens offline.
+Open the page and click the install icon in Chrome’s address bar. On iPhone, use **Share → Add to Home Screen**. Let the first visit finish online before you open the app offline.
+
+Drag the window, then press **Add to calendar**. Open or import `overlap-meeting.ics` in Apple Calendar, Google Calendar, or Outlook. Save the meeting to keep its 15-minute reminder. Notification settings depend on your calendar.
+
+## Shortcuts
+
+| Key | Action |
+| --- | --- |
+| ← / → | Move 15 minutes |
+| Shift + ← / → | Change length by 15 minutes |
+| 1–6 | Pick a length |
+| F | Find best time |
+| T | Copy times |
+| L | Copy link |
+| R | Ask for replies |
+| C | Add to calendar |
+| ? | Toggle shortcuts |
+| Esc | Close |
+| Home / End | First / last slot of the day |
+| Page Up / Page Down | Change length by 30 minutes |
+| ↑ / ↓ | Move one hour |
+| [ / ] | Previous / next date |
+| D / N | Today / next quarter hour |
+| A / S | Add person / save team |
+| H | Help page |
