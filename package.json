@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "setup": "node scripts/setup.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "icons": "node scripts/icons.mjs",

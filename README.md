@@ -6,6 +6,9 @@ Overlap is a one-screen time-zone meeting planner.
 Drag one window across a 24-hour strip of your day and watch each person's working hours, live local clock and availability update.  
 Find the best time, copy a summary, share a link, save teams and download a calendar invite. No account and no server are needed.
 
+[**Open the one-click setup page →**](http://localhost:4317/)  
+Run `npm run setup` to start that local page and open it in your browser.
+
 ## How it works
 
 - Every clock, date and time-zone offset comes from the browser's built-in `Intl` API. There is no date library.
@@ -13,6 +16,18 @@ Find the best time, copy a summary, share a link, save teams and download a cale
 - There is no backend and there are no network calls at runtime. Everything runs in your browser, including replies passed back by link.
 
 ## Run it
+
+### One-click local setup
+
+```bash
+npm run setup
+```
+
+This starts a local setup page at [http://localhost:4317/](http://localhost:4317/) and opens it in your browser.  
+The page checks your Node version and has buttons to install dependencies, start the app, run tests, build and rebuild icons.  
+It listens only on localhost and only runs the commands listed below. Press `Ctrl+C` in the terminal to stop it.
+
+### Manual setup
 
 ```bash
 npm install
