@@ -1366,6 +1366,7 @@ button:disabled {
   flex: 1 1 auto;
 }
 .cs-row-label {
+  display: block;
   font-size: 14px;
   font-weight: 500;
   line-height: 1.25;
@@ -1374,6 +1375,7 @@ button:disabled {
   white-space: nowrap;
 }
 .cs-row-sub {
+  display: block;
   margin-top: 2px;
   font-size: 12px;
   line-height: 1.2;
