@@ -1,241 +1,66 @@
-import { useEffect, useRef, useState } from "react";
-import type { ChangeEvent } from "react";
-import type { Person } from "../types";
-import { COLORS, WORK_PRESETS } from "../lib/defaults";
-import { statusFor } from "../lib/availability";
-import { DAY, clockNow, hm, shiftMinutes } from "../lib/time";
-import { formatOffset } from "../lib/format";
-import { CitySearch } from "./CitySearch";
-import { Icon } from "./CopyButton";
+import { useState, type CSSProperties } from 'react'
+import { Icon } from './Icon'
+import { displayName } from './PersonRow'
+import type { Availability, Person } from '../types'
+import { COLORS, WORK_PRESETS } from '../lib/defaults'
+import { clockNow, hm, myTz, offset } from '../lib/time'
+import { formatOffset } from '../lib/format'
+import { CitySearch } from './CitySearch'
 
-const TIME_OPTIONS = Array.from({ length: 49 }, (_, index) => index * 30);
-
-function optionLabel(value: number): string {
-  return value === DAY ? "24:00" : hm(value);
+const labels = { full: 'Available', partial: 'Partial', none: 'Off hours' }
+const colors = { full: 'text-ok', partial: 'text-warn', none: 'text-mute' }
+const options = Array.from({ length: 49 }, (_, i) => i * 30)
+type Props = {
+  person: Person; start: number; now: Date; status: Availability; ask: boolean; open: boolean
+  setOpen(value: boolean): void; update(patch: Partial<Person>): void; remove(): void
 }
-
-type PersonCardProps = {
-  person: Person;
-  enterDelayMs: number;
-  now: Date;
-  t0: Date;
-  start: number;
-  duration: number;
-  replyMode: boolean;
-  onChange: (patch: Partial<Person>) => void;
-  onRemove: (person: Person) => void;
-};
-
-export function PersonCard({
-  person,
-  enterDelayMs,
-  now,
-  t0,
-  start,
-  duration,
-  replyMode,
-  onChange,
-  onRemove,
-}: PersonCardProps) {
-  const [cityOpen, setCityOpen] = useState(false);
-  const [popoverPos, setPopoverPos] = useState({ left: 0, top: 0 });
-  const [removing, setRemoving] = useState(false);
-  const cardRef = useRef<HTMLElement | null>(null);
-  const removeTimer = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (removeTimer.current !== null) window.clearTimeout(removeTimer.current);
-    };
-  }, []);
-
-  const status = statusFor(person, start, duration, t0);
-  const statusText = status === "full" ? "At work" : status === "partial" ? "Partly" : "Asleep";
-  const statusColor =
-    status === "full" ? "var(--color-ok)" : status === "partial" ? "var(--color-warn)" : "var(--color-mute)";
-
-  const cycleColor = () => {
-    const current = COLORS.indexOf(person.color);
-    const next = COLORS[(current + 1 + COLORS.length) % COLORS.length];
-    onChange({ color: next });
-  };
-
-  const openCity = () => {
-    if (cityOpen) return;
-    const card = cardRef.current;
-    if (!card) {
-      setCityOpen(true);
-      return;
-    }
-    const rect = card.getBoundingClientRect();
-    const width = Math.min(300, window.innerWidth - 32);
-    let left = rect.left;
-    if (left + width > window.innerWidth - 16) left = window.innerWidth - 16 - width;
-    left = Math.max(16, left);
-    setPopoverPos({ left: left - rect.left, top: rect.bottom - rect.top + 8 });
-    setCityOpen(true);
-  };
-
-  const handleStart = (event: ChangeEvent<HTMLSelectElement>) => {
-    const picked = Number(event.target.value);
-    let nextStart = picked;
-    let nextEnd = person.work.end;
-    if (nextEnd <= picked) {
-      nextEnd = Math.min(picked + 60, 1440);
-      nextStart = Math.min(picked, 1380);
-    }
-    onChange({ work: { start: nextStart, end: nextEnd } });
-  };
-
-  const handleEnd = (event: ChangeEvent<HTMLSelectElement>) => {
-    let picked = Number(event.target.value);
-    let nextStart = person.work.start;
-    if (picked <= nextStart) {
-      picked = Math.min(nextStart + 60, 1440);
-      nextStart = Math.min(nextStart, 1380);
-    }
-    onChange({ work: { start: nextStart, end: picked } });
-  };
-
-  const handleRemove = () => {
-    if (removing) return;
-    setRemoving(true);
-    removeTimer.current = window.setTimeout(() => {
-      removeTimer.current = null;
-      onRemove(person);
-    }, 160);
-  };
-
-  const delay = removing ? "0ms" : `${enterDelayMs}ms`;
-
-  return (
-    <article
-      ref={cardRef}
-      className={`person-card card-enter${removing ? " removing" : ""}`}
-      style={{ animationDelay: delay }}
-    >
-      <div className="card-top">
-        <button
-          type="button"
-          className="card-dot-btn"
-          aria-label={`Change colour for ${person.name || "this person"}`}
-          onClick={cycleColor}
-        >
-          <span className="card-dot" style={{ background: person.color }} />
-        </button>
-        <input
-          className="card-name"
-          aria-label="Name"
-          value={person.name}
-          onChange={(event) => onChange({ name: event.target.value })}
-          autoComplete="off"
-          spellCheck={false}
-        />
-      </div>
-
-      <div className="card-city-row">
-        <button
-          type="button"
-          className="card-city-btn"
-          aria-label={`City for ${person.name || "this person"}: ${person.city || "none"}`}
-          aria-expanded={cityOpen}
-          onClick={openCity}
-        >
-          <span className="card-city-name">{person.city || "Pick a city"}</span>
-          <Icon name="chevron-down" size={12} />
-        </button>
-        {cityOpen && (
-          <div className="city-popover" style={{ left: popoverPos.left, top: popoverPos.top }}>
-            <CitySearch
-              autoFocus
-              onPick={(place) => {
-                onChange({ city: place.city, tz: place.tz });
-                setCityOpen(false);
-              }}
-              onClose={() => setCityOpen(false)}
-            />
-          </div>
-        )}
-      </div>
-
-      <div className="card-meta num">
-        {clockNow(person.tz, now)} · {formatOffset(shiftMinutes(person.tz, t0))}
-      </div>
-
-      <div className="card-hours">
-        <div className={`card-hours-selects${person.flexible ? " disabled" : ""}`}>
-          <select
-            className="hr-select"
-            aria-label="Work start"
-            value={person.work.start}
-            onChange={handleStart}
-            disabled={person.flexible}
-          >
-            {TIME_OPTIONS.map((value) => (
-              <option key={value} value={value}>
-                {optionLabel(value)}
-              </option>
-            ))}
-          </select>
-          <span className="hr-dash">–</span>
-          <select
-            className="hr-select"
-            aria-label="Work end"
-            value={person.work.end}
-            onChange={handleEnd}
-            disabled={person.flexible}
-          >
-            {TIME_OPTIONS.map((value) => (
-              <option key={value} value={value}>
-                {optionLabel(value)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <button
-          type="button"
-          className="flex-toggle"
-          role="switch"
-          aria-checked={person.flexible}
-          aria-label={`Flexible hours for ${person.name || "this person"}`}
-          onClick={() => onChange({ flexible: !person.flexible })}
-        >
-          <span className={`switch${person.flexible ? " on" : ""}`}>
-            <span className="switch-knob" />
-          </span>
-          Flexible
+export function PersonCard({ person: p, start, now, status, ask, open, setOpen, update, remove }: Props) {
+  const [removing, setRemoving] = useState(false)
+  function changeHours(start: number, end: number) {
+    update({ work: end <= start ? { start: Math.min(start, 1380), end: Math.min(start + 60, 1440) } : { start, end } })
+  }
+  function hours(edge: 'start' | 'end') {
+    const value = p.work[edge]
+    return <select className="work-time num" value={value} disabled={p.flexible} aria-label={`Work ${edge}`}
+      onChange={e => edge === 'start' ? changeHours(+e.target.value, p.work.end) : changeHours(p.work.start, +e.target.value)}>
+      {!options.includes(value) && <option value={value}>{hm(value)}</option>}
+      {options.map(m => <option key={m} value={m}>{m === 1440 ? '24:00' : hm(m)}</option>)}
+    </select>
+  }
+  return <article style={{ '--person': p.color } as CSSProperties} className={`glass person-card min-w-0 ${removing ? 'removing' : ''} ${open ? 'z-40' : ''}`}
+    onAnimationEnd={e => { if (e.animationName === 'cardOut') remove() }}>
+    <div className="flex items-center gap-3">
+      <button aria-label={`Change color for ${displayName(p)}`} className="avatar" title="Change color"
+        onClick={() => update({ color: COLORS[(COLORS.indexOf(p.color) + 1) % COLORS.length] })}>{displayName(p)[0]}</button>
+      <div className="min-w-0 flex-1">
+        <input aria-label="Name" className="w-full min-w-0 border-b border-transparent bg-transparent text-[15px] font-semibold focus:border-line" value={displayName(p)} onChange={e => update({ name: e.target.value })} />
+        <button className="flex max-w-full items-center gap-1 text-[13px] text-mute hover:text-text" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <span className="truncate">{p.city || p.tz}</span><Icon name="down" size={13}/>
         </button>
       </div>
-
-      <div className="card-presets">
-        {WORK_PRESETS.map((preset) => (
-          <button
-            key={preset.label}
-            type="button"
-            className="preset-chip"
-            onClick={() => onChange({ work: { start: preset.start, end: preset.end } })}
-          >
-            {preset.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="card-foot">
-        <span className="card-status" style={{ color: statusColor }}>
-          {statusText}
+      {!ask && <button aria-label={`Remove ${displayName(p)}`} className="remove" onClick={() => setRemoving(true)}><Icon name="close" size={16}/></button>}
+    </div>
+    {open && <div className="popover city-pop left-0 lg:[.person-card:nth-child(4n)_&]:right-0 lg:[.person-card:nth-child(4n)_&]:left-auto">
+      <CitySearch autoFocus onPick={place => { update({ city: place.city, tz: place.tz }); setOpen(false) }} onClose={() => setOpen(false)} />
+    </div>}
+    <div className="mt-4 flex flex-wrap items-baseline justify-between text-xs text-mute">
+      <span className="num"><span className="text-text">{clockNow(p.tz, now, true)}</span> · {formatOffset(offset(p.tz, start) - offset(myTz(), start))}</span>
+      <span className={`text-[11px] ${colors[status]}`}>{labels[status]}</span>
+    </div>
+    <div className="mt-3.5 flex items-center gap-1">
+      {hours('start')}<span className="text-xs text-mute">–</span>{hours('end')}
+      <button className="ml-auto flex items-center gap-1 text-[11px] text-mute" role="switch" aria-checked={p.flexible} aria-label="Flexible" title="Flexible" onClick={() => update({ flexible: !p.flexible })}>
+        <span className="max-[360px]:hidden min-[1024px]:max-[1100px]:hidden">Flexible</span>
+        <span className={`flex h-4 w-7 items-center rounded-full px-0.5 transition-colors ${p.flexible ? 'bg-accent' : 'bg-line'}`}>
+          <span className={`size-3 rounded-full bg-white transition-transform duration-[180ms] ease-[var(--spring)] ${p.flexible ? 'translate-x-3' : ''}`} />
         </span>
-        {!replyMode && (
-          <button
-            type="button"
-            className="card-remove"
-            aria-label={`Remove ${person.name || "person"}`}
-            onClick={handleRemove}
-            disabled={removing}
-          >
-            ×
-          </button>
-        )}
+      </button>
+    </div>
+    <div className="mt-2 flex h-[26px] items-center justify-between text-mute">
+      <div className="presets flex gap-2 text-[11px]">
+        {WORK_PRESETS.map(({ label, start, end }) => <button key={label} className="hover:text-text" onClick={() => update({ work: { start, end } })}>{label}</button>)}
       </div>
-    </article>
-  );
+
+    </div>
+  </article>
 }
