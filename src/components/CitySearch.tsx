@@ -1,122 +1,47 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
-import { searchPlaces } from "../lib/cities";
-import type { Place } from "../lib/cities";
-import { clockNow } from "../lib/time";
-import { Icon } from "./CopyButton";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { searchPlaces, type Place } from '../lib/cities'
 
-type CitySearchProps = {
-  autoFocus?: boolean;
-  onPick: (place: Place) => void;
-  onClose: () => void;
-  placeholder?: string;
-};
-
-export function CitySearch({
-  autoFocus,
-  onPick,
-  onClose,
-  placeholder = "Search a city or time zone",
-}: CitySearchProps) {
-  const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState(0);
-  const rootRef = useRef<HTMLDivElement | null>(null);
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  const rowRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const listId = useId();
-  const results = useMemo(() => searchPlaces(query, 8), [query]);
-  const now = new Date();
-
+type Props = { autoFocus?: boolean; onPick(place: Place): void; onClose(): void; placeholder?: string }
+export function CitySearch({ autoFocus, onPick, onClose, placeholder = 'Search a city or time zone' }: Props) {
+  const [query, setQuery] = useState('')
+  const [selected, setSelected] = useState(0)
+  const root = useRef<HTMLDivElement>(null)
+  const id = useId()
+  const results = searchPlaces(query, 8)
   useEffect(() => {
-    setSelected(0);
-  }, [query]);
-
-  useEffect(() => {
-    if (autoFocus) inputRef.current?.focus();
-  }, [autoFocus]);
-
-  useEffect(() => {
-    const onPointerDown = (event: PointerEvent) => {
-      const root = rootRef.current;
-      if (root && event.target instanceof Node && !root.contains(event.target)) {
-        onClose();
-      }
-    };
-    document.addEventListener("pointerdown", onPointerDown, true);
-    return () => document.removeEventListener("pointerdown", onPointerDown, true);
-  }, [onClose]);
-
-  useEffect(() => {
-    rowRefs.current[selected]?.scrollIntoView({ block: "nearest" });
-  }, [selected, query]);
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      if (results.length > 0) setSelected((value) => (value + 1) % results.length);
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      if (results.length > 0) setSelected((value) => (value - 1 + results.length) % results.length);
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-      const pick = results[selected];
-      if (pick) onPick(pick);
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      onClose();
+    function outside(e: PointerEvent) {
+      if (!root.current?.contains(e.target as Node)) onClose()
     }
-  };
-
-  return (
-    <div className="cs-root" ref={rootRef}>
-      <div className="cs-input-wrap">
-        <span className="cs-icon">
-          <Icon name="search" size={16} />
-        </span>
-        <input
-          ref={inputRef}
-          className="cs-input"
-          type="text"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder={placeholder}
-          aria-label={placeholder}
-          role="combobox"
-          aria-expanded="true"
-          aria-controls={listId}
-          aria-autocomplete="list"
-          aria-activedescendant={results.length > 0 ? `${listId}-opt-${selected}` : undefined}
-          autoComplete="off"
-          spellCheck={false}
-        />
-      </div>
-      <div className="cs-list" id={listId} role="listbox" aria-label="Places">
-        {results.length === 0 && <div className="cs-empty">No city or time zone found.</div>}
-        {results.map((place, index) => (
-          <button
-            key={`${place.tz}-${place.label}-${index}`}
-            ref={(el) => {
-              rowRefs.current[index] = el;
-            }}
-            id={`${listId}-opt-${index}`}
-            type="button"
-            role="option"
-            aria-selected={index === selected}
-            className={`cs-row${index === selected ? " selected" : ""}`}
-            onMouseEnter={() => setSelected(index)}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => onPick(place)}
-          >
-            <span className="cs-row-main">
-              <span className="cs-row-label">{place.label}</span>
-              <span className="cs-row-sub">{place.sub}</span>
-            </span>
-            <span className="cs-row-time num">{clockNow(place.tz, now)}</span>
-          </button>
-        ))}
-      </div>
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [onClose])
+  useEffect(() => {
+    root.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' })
+  }, [selected, query])
+  function keyboard(e: KeyboardEvent) {
+    if (e.key === 'Escape') onClose()
+    else if (results.length && e.key === 'Enter') onPick(results[selected])
+    else if (results.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      setSelected((selected + (e.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length)
+    } else return
+    e.preventDefault()
+    e.stopPropagation()
+  }
+  return <div ref={root}>
+    <div className="relative">
+      <svg className="pointer-events-none absolute top-3.5 left-3 text-mute" aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" fill="none" strokeWidth="1.8"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg>
+      <input autoFocus={autoFocus} autoComplete="off" aria-label={placeholder} placeholder={placeholder} role="combobox" aria-expanded="true" aria-controls={id}
+        aria-activedescendant={results.length ? `${id}-${selected}` : undefined} value={query} onKeyDown={keyboard}
+        className="w-full rounded-xl border border-line bg-transparent py-2.5 pr-3 pl-9 text-base placeholder:text-mute focus:border-accent"
+        onChange={e => { setQuery(e.target.value); setSelected(0) }} />
     </div>
-  );
+    <div id={id} role="listbox" aria-label="Places" className="mt-2 max-h-[min(352px,48dvh)] overflow-y-auto">
+      {results.map((r, i) => <div key={`${r.label}-${r.tz}`} id={`${id}-${i}`} role="option" aria-selected={selected === i}
+        className="city-choice flex h-11 cursor-pointer items-center justify-between gap-2 rounded-lg px-2" onClick={() => onPick(r)} onMouseMove={() => setSelected(i)}>
+        <div className="min-w-0"><div className="truncate text-sm">{r.label}</div><div className="truncate text-xs text-mute">{r.sub.slice(0, r.sub.lastIndexOf(' · '))}</div></div>
+        <span className="num font-mono text-xs">{r.sub.slice(-5)}</span>
+      </div>)}
+      {!results.length && <p className="py-3 text-center text-sm text-mute">No places found.</p>}
+    </div>
+  </div>
 }
