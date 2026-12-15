@@ -1,30 +1,3 @@
-import { useEffect, useState } from "react";
-
-type ToastData = { id: number; text: string };
-
-export function Toast({ toast }: { toast: ToastData | null }) {
-  const [shown, setShown] = useState<ToastData | null>(toast);
-  const [leaving, setLeaving] = useState(false);
-
-  useEffect(() => {
-    if (toast) {
-      setShown(toast);
-      setLeaving(false);
-      return;
-    }
-    setLeaving(true);
-    const timer = window.setTimeout(() => {
-      setShown(null);
-      setLeaving(false);
-    }, 150);
-    return () => window.clearTimeout(timer);
-  }, [toast]);
-
-  if (!shown) return null;
-
-  return (
-    <div key={shown.id} className={`toast${leaving ? " leaving" : ""}`} role="status">
-      {shown.text}
-    </div>
-  );
+export function Toast({ text }: { text: string }) {
+  return <div role="status" className="toast fixed bottom-6 left-1/2 z-[80] w-max max-w-[92vw] -translate-x-1/2 rounded-full border border-line bg-panel2 px-4 py-3 text-center text-[13px] shadow-[0_10px_30px_rgba(0,0,0,.4)]">{text}</div>
 }
