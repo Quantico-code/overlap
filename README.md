@@ -6,8 +6,10 @@ Overlap is a one-screen time-zone meeting planner.
 Drag one window across a 24-hour strip of your day and watch each person's working hours, live local clock and availability update.  
 Find the best time, copy a summary, share a link, save teams and download a calendar invite. No account and no server are needed.
 
-[**Open the one-click setup page →**](http://localhost:4317/)  
-Run `npm run setup` to start that local page and open it in your browser.
+[**Open the live app →**](https://quantico-code.github.io/overlap/)  
+[**Open the hosted setup guide →**](https://quantico-code.github.io/overlap/setup/)  
+[**Open the local one-click setup page →**](http://localhost:4317/)  
+Run `npm run setup` to start the local page and open it in your browser. The hosted guide copies commands; the local page runs them.
 
 ## How it works
 
@@ -25,7 +27,8 @@ npm run setup
 
 This starts a local setup page at [http://localhost:4317/](http://localhost:4317/) and opens it in your browser.  
 The page checks your Node version and has buttons to install dependencies, start the app, run tests, build and rebuild icons.  
-It listens only on localhost and only runs the commands listed below. Press `Ctrl+C` in the terminal to stop it.
+It listens only on localhost and only runs the commands listed below. Press `Ctrl+C` in the terminal to stop it.  
+The [hosted setup guide](https://quantico-code.github.io/overlap/setup/) shows the same steps and copies commands, because a web page cannot run commands on your computer.
 
 ### Manual setup
 
