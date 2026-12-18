@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Overlap — local setup</title>
     <meta name="theme-color" content="#0B0D12" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
     <style>
       :root {
         --ink: #0b0d12;
@@ -615,15 +615,15 @@
           </svg>
           <span>Overlap</span>
         </a>
-        <span class="tag">Local setup</span>
+        <span class="tag" id="pageTag">Local setup</span>
       </header>
 
       <main>
         <section class="hero">
           <div>
-            <p class="eyebrow">ONE-CLICK SETUP</p>
-            <h1>From clone to meeting in one click.</h1>
-            <p class="lede">
+            <p class="eyebrow" id="eyebrow">ONE-CLICK SETUP</p>
+            <h1 id="heroTitle">From clone to meeting in one click.</h1>
+            <p class="lede" id="heroLede">
               This page runs setup on your computer. Click a button. The output appears in the terminal
               panel. Nothing leaves your machine.
             </p>
@@ -651,8 +651,8 @@
           <div class="stack">
             <article class="card primary">
               <div class="kicker">Quick start</div>
-              <h2>Install and start Overlap</h2>
-              <p>
+              <h2 id="quickTitle">Install and start Overlap</h2>
+              <p id="quickCopy">
                 Runs <code>npm install</code>, starts the dev server, then opens the app at
                 <code>http://localhost:5173</code>.
               </p>
@@ -677,7 +677,7 @@
             <article class="card">
               <div class="kicker">Individual steps</div>
               <h2>Run one step at a time</h2>
-              <p>Use these buttons to control each part of the setup.</p>
+              <p id="stepsCopy">Use these buttons to control each part of the setup.</p>
               <div class="steps">
                 <div class="step-row">
                   <div class="step-copy">
@@ -747,7 +747,7 @@
           <div class="stack">
             <article class="card">
               <div class="kicker">Checklist</div>
-              <h2>Setup status</h2>
+              <h2 id="checklistTitle">Setup status</h2>
               <ul class="checklist">
                 <li class="check-item" data-check="node">
                   <span class="check" aria-hidden="true"></span>
@@ -797,7 +797,7 @@
             <article class="terminal">
               <div class="terminal-head">
                 <span class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                <span class="terminal-title">Terminal</span>
+                <span class="terminal-title" id="terminalTitle">Terminal</span>
                 <button class="clear-btn" id="clearLog" type="button">Clear</button>
               </div>
               <pre id="log" aria-live="polite">Waiting for a command. Click “Install and start” to begin.</pre>
@@ -807,7 +807,7 @@
       </main>
 
       <footer class="foot">
-        <span>Overlap local setup. Runs on this computer only.</span>
+        <span id="footNote">Overlap local setup. Runs on this computer only.</span>
         <a href="https://github.com/Quantico-code/overlap" target="_blank" rel="noreferrer">
           github.com/Quantico-code/overlap
         </a>
@@ -827,6 +827,19 @@
         build: "Build",
         icons: "Rebuild icons",
         "install-and-start": "Install and start",
+      };
+      const isLocalPage =
+        location.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+      const hosted = !isLocalPage;
+      const setupCommand =
+        "git clone https://github.com/Quantico-code/overlap.git && cd overlap && npm run setup";
+      const hostedCommands = {
+        install: "npm install",
+        dev: "npm run dev",
+        test: "npm test",
+        build: "npm run build",
+        icons: "npm run icons",
+        "install-and-start": setupCommand,
       };
 
       let status = null;
@@ -950,6 +963,113 @@
         renderButtons();
       }
 
+      async function copyText(text) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch {
+          const area = document.createElement("textarea");
+          area.value = text;
+          area.style.position = "fixed";
+          area.style.opacity = "0";
+          document.body.appendChild(area);
+          area.select();
+          let copied = false;
+          try {
+            copied = document.execCommand("copy");
+          } catch {
+            copied = false;
+          }
+          area.remove();
+          return copied;
+        }
+      }
+
+      async function copyHostedCommand(button) {
+        const action = button.dataset.action;
+        const command = hostedCommands[action];
+        if (!command) return;
+        const ok = await copyText(command);
+        if (!ok) {
+          setMessage("Could not copy. Open Manual commands and select the command.", "bad");
+          return;
+        }
+        setMessage(
+          action === "install-and-start"
+            ? "Setup command copied. Paste it in your terminal and press Enter."
+            : "Copied " + command,
+          "ok",
+        );
+        const label = button.dataset.label || button.textContent;
+        button.textContent = "Copied";
+        window.setTimeout(() => {
+          button.textContent = label;
+        }, 1200);
+      }
+
+      function setupHostedMode() {
+        document.title = "Overlap — setup guide";
+        document.getElementById("pageTag").textContent = "Hosted setup guide";
+        document.getElementById("eyebrow").textContent = "SETUP GUIDE";
+        document.getElementById("heroTitle").textContent = "Set up Overlap on your computer.";
+        document.getElementById("heroLede").textContent =
+          "GitHub Pages cannot run commands on your computer. Click a button to copy its command, run it in your terminal, or use the live buttons on the local page at localhost:4317.";
+        document.getElementById("quickTitle").textContent = "Clone, install and start";
+        document.getElementById("quickCopy").innerHTML =
+          "Copies one command: <code>git clone … &&amp; cd overlap &&amp; npm run setup</code>. It opens the one-click local page at <code>http://localhost:4317/</code>. Use <strong>Install and start</strong> there to install packages and open the app.";
+
+        const primary = document.querySelector('button[data-action="install-and-start"]');
+        primary.dataset.label = "Copy setup command";
+        primary.textContent = "Copy setup command";
+
+        const open = document.getElementById("openApp");
+        open.href = "../";
+        open.textContent = "Open Overlap ↗";
+        open.classList.remove("is-disabled");
+        open.setAttribute("aria-disabled", "false");
+
+        const statusRows = document.querySelectorAll(".status-row");
+        const statusCopy = [
+          ["ok", "Live app", "Online"],
+          ["ok", "Local setup", "npm run setup"],
+          ["warn", "Node.js", "20 or newer"],
+        ];
+        statusRows.forEach((row, index) => {
+          const [tone, label, value] = statusCopy[index];
+          const dot = row.querySelector(".status-dot");
+          const labelEl = row.querySelector("span:not(.status-dot)");
+          const valueEl = row.querySelector("strong");
+          if (dot) dot.className = "status-dot " + tone;
+          if (labelEl) labelEl.textContent = label;
+          if (valueEl) valueEl.textContent = value;
+        });
+
+        document.getElementById("stepsCopy").textContent =
+          "Copy a command, then paste it in your terminal.";
+        for (const button of document.querySelectorAll(".step-row button[data-action]")) {
+          button.dataset.label = "Copy";
+          button.textContent = "Copy";
+        }
+
+        document.getElementById("checklistTitle").textContent = "What the setup does";
+        const checks = {
+          node: "Install Node.js 20 or newer first",
+          deps: "Downloads packages from package-lock.json",
+          dev: "Starts the app at localhost:5173",
+          tests: "Runs all 47 Vitest checks in tests/",
+          build: "Type-checks and writes the static site to dist/",
+          icons: "Rebuilds the PWA icons from public/favicon.svg",
+        };
+        for (const key of Object.keys(checks)) setChecklistItem(key, "", checks[key]);
+
+        document.getElementById("terminalTitle").textContent = "Hosted setup guide";
+        clearLog.style.display = "none";
+        logEl.textContent =
+          "This hosted page cannot run commands on your computer.\n\n1. Click “Copy setup command”.\n2. Paste the command in your terminal and press Enter.\n3. Follow the local one-click page at http://localhost:4317/.\n\nThe live Overlap app is ready at the “Open Overlap” link.";
+        document.getElementById("footNote").textContent =
+          "Overlap setup guide. Hosted on GitHub Pages. The live app runs in your browser.";
+      }
+
       async function refreshStatus() {
         try {
           const res = await fetch("/api/status", { cache: "no-store" });
@@ -986,12 +1106,16 @@
 
       for (const button of actionButtons) {
         button.addEventListener("click", () => {
-          void runAction(button.dataset.action);
+          if (hosted) {
+            void copyHostedCommand(button);
+          } else {
+            void runAction(button.dataset.action);
+          }
         });
       }
 
       openApp.addEventListener("click", (event) => {
-        if (!status || !status.appReady) {
+        if (!hosted && (!status || !status.appReady)) {
           event.preventDefault();
           setMessage("Start the app first, then open it.", "warn");
         }
@@ -1003,25 +1127,7 @@
 
       document.querySelectorAll(".copy-btn").forEach((button) => {
         button.addEventListener("click", async () => {
-          const text = button.dataset.copy;
-          let copied = false;
-          try {
-            await navigator.clipboard.writeText(text);
-            copied = true;
-          } catch {
-            const area = document.createElement("textarea");
-            area.value = text;
-            area.style.position = "fixed";
-            area.style.opacity = "0";
-            document.body.appendChild(area);
-            area.select();
-            try {
-              copied = document.execCommand("copy");
-            } catch {
-              copied = false;
-            }
-            area.remove();
-          }
+          const copied = await copyText(button.dataset.copy);
           if (copied) {
             const original = button.textContent;
             button.textContent = "Copied";
@@ -1032,32 +1138,36 @@
         });
       });
 
-      const events = new EventSource("/api/events");
-      events.onmessage = (event) => {
-        let data;
-        try {
-          data = JSON.parse(event.data);
-        } catch {
-          return;
-        }
-        if (data.type === "clear") {
-          logEl.textContent = "";
-        } else if (data.type === "log") {
-          appendLog(data.text);
-        } else if (data.type === "state") {
-          if (!data.state.busy) pendingAction = null;
-          render(data.state);
-        } else if (data.type === "done") {
-          pendingAction = null;
-          setMessage(
-            data.ok ? "Done. The checklist is up to date." : "That step failed. Read the terminal output.",
-            data.ok ? "ok" : "bad",
-          );
-          void refreshStatus();
-        }
-      };
+      if (hosted) {
+        setupHostedMode();
+      } else {
+        const events = new EventSource("/api/events");
+        events.onmessage = (event) => {
+          let data;
+          try {
+            data = JSON.parse(event.data);
+          } catch {
+            return;
+          }
+          if (data.type === "clear") {
+            logEl.textContent = "";
+          } else if (data.type === "log") {
+            appendLog(data.text);
+          } else if (data.type === "state") {
+            if (!data.state.busy) pendingAction = null;
+            render(data.state);
+          } else if (data.type === "done") {
+            pendingAction = null;
+            setMessage(
+              data.ok ? "Done. The checklist is up to date." : "That step failed. Read the terminal output.",
+              data.ok ? "ok" : "bad",
+            );
+            void refreshStatus();
+          }
+        };
 
-      void refreshStatus();
+        void refreshStatus();
+      }
     </script>
   </body>
 </html>
